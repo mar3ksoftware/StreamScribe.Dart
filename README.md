@@ -16,16 +16,11 @@ decodes and re-encodes byte-identically.
 
 ```yaml
 dependencies:
-  streamscribe:
-    git:
-      url: https://github.com/mar3ksoftware/StreamScribe.Dart
-      ref: v3.3.0
+  streamscribe: ^3.3.0
 ```
 
 Requires Dart SDK `>=3.0.0 <4.0.0` (Flutter included). No runtime
 dependencies; the test suite uses `package:test` (a dev dependency).
-(pub.dev publication is pending — until then use the git dependency
-above.)
 
 ## Contents
 
