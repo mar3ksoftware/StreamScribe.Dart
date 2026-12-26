@@ -1,0 +1,15 @@
+name: streamscribe
+version: 3.3.0
+description: >-
+  Dart port of StreamScribe: schema-driven binary serialization,
+  byte-compatible with the .NET implementation (docs/WIRE-SPEC.md).
+homepage: https://github.com/mar3ksoftware/StreamScribe.Dart
+repository: https://github.com/mar3ksoftware/StreamScribe.Dart
+issue_tracker: https://github.com/mar3ksoftware/StreamScribe.Dart/issues
+license: GPL-3.0-only
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dev_dependencies:
+  test: ^1.24.0
