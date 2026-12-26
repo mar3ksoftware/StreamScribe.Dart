@@ -1,7 +1,7 @@
 # StreamScribe for Dart
 
 [![CI](https://github.com/mar3ksoftware/StreamScribe.Dart/actions/workflows/test.yml/badge.svg)](https://github.com/mar3ksoftware/StreamScribe.Dart/actions/workflows/test.yml)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE.txt)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 **Schema-driven binary serialization for Dart — byte-compatible with the .NET implementation.**
 
@@ -1066,5 +1066,5 @@ change it independently.
 
 ## License
 
-GPL-3.0-only — see `LICENSE.txt`. (Same license as the .NET implementation;
+GPL-3.0-only — see `LICENSE`. (Same license as the .NET implementation;
 if that matters for your project, open an issue to discuss.)
