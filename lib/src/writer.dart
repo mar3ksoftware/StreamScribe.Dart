@@ -171,12 +171,23 @@ class WireWriter {
 
   /// Writes an unsigned 64-bit integer.
   void writeUInt64(Object value, [Endian endian = Endian.little]) {
-    final v = bigIntValue(value, 'uint64');
+    var v = bigIntValue(value, 'uint64');
     if (v < BigInt.zero || v > (BigInt.one << 64) - BigInt.one) {
       throw ScribeFormatError('uint64 value $v is out of range.');
     }
-    _scratch.setUint64(0, v.toInt(), _tdEndian(endian));
-    _pushScratch(8);
+    // Emit byte-by-byte from the BigInt: BigInt.toInt() saturates to
+    // the signed 64-bit range instead of wrapping, so values above
+    // Int64 max (e.g. UInt64 max) would lose their top bit.
+    final bytes = td.Uint8List(8);
+    for (var i = 0; i < 8; i++) {
+      bytes[i] = (v & BigInt.from(0xff)).toInt();
+      v >>= 8;
+    }
+    if (!_little(endian)) {
+      _push(td.Uint8List.fromList(bytes.reversed.toList()));
+    } else {
+      _push(bytes);
+    }
   }
 
   /// Writes a 32-bit float.
@@ -303,8 +314,11 @@ class WireWriter {
     } else {
       words = decimalToBits(value.toString());
     }
+    // Decimal words are unsigned 32-bit patterns (flags carry the
+    // sign/scale bits); the signed writer would reject words with
+    // the top bit set. Same bytes either way for smaller words.
     for (final word in words) {
-      writeInt32(word, endian);
+      writeUInt32(word, endian);
     }
   }
 
@@ -335,7 +349,7 @@ class WireWriter {
 
   /// Writes a UTF-8 string with a 1-byte length prefix.
   void writeStringU8(String value) {
-    final payload = encodeText(value, TextEncoding.utf8, Endian.little);
+    final payload = encodeText(value, ScribeTextEncoding.utf8, Endian.little);
     if (payload.length > 0xff) {
       throw ScribeFormatError(
           'UTF-8 payload is ${payload.length} bytes, exceeds U8 max 255.');
@@ -346,7 +360,7 @@ class WireWriter {
 
   /// Writes a UTF-8 string with a 2-byte length prefix in [endian].
   void writeStringU16(String value, [Endian endian = Endian.little]) {
-    final payload = encodeText(value, TextEncoding.utf8, endian);
+    final payload = encodeText(value, ScribeTextEncoding.utf8, endian);
     if (payload.length > 0xffff) {
       throw ScribeFormatError(
           'UTF-8 payload is ${payload.length} bytes, exceeds U16 max.');
@@ -357,7 +371,7 @@ class WireWriter {
 
   /// Writes a UTF-8 string with a 4-byte length prefix in [endian].
   void writeStringU32(String value, [Endian endian = Endian.little]) {
-    final payload = encodeText(value, TextEncoding.utf8, endian);
+    final payload = encodeText(value, ScribeTextEncoding.utf8, endian);
     writeUInt32(payload.length, endian);
     _push(payload);
   }

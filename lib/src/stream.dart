@@ -63,7 +63,7 @@ class MutableStream {
   /// Byte at an absolute index (0..length-1), cursor-independent.
   int byteAt(int index) {
     if (index < 0 || index >= _len) {
-      throw TruncatedInputError(
+      throw ScribeTruncatedInputError(
           'Index $index is outside the stream (length $_len).');
     }
     return _backing[index];
@@ -122,13 +122,13 @@ class MutableStream {
   /// Moves the cursor by a signed offset.
   MutableStream moveBy(int offset) => moveTo(_pos + offset);
 
-  /// Skips [count] bytes ahead. Throws [TruncatedInputError] past the end.
+  /// Skips [count] bytes ahead. Throws [ScribeTruncatedInputError] past the end.
   MutableStream skip(int count) {
     if (count < 0) {
       throw ScribeFormatError('Cannot skip a negative number of bytes ($count).');
     }
     if (_pos + count > _len) {
-      throw TruncatedInputError(
+      throw ScribeTruncatedInputError(
           'Truncated input: wanted $count byte(s) at offset $_pos (length $_len).');
     }
     _pos += count;
@@ -432,7 +432,7 @@ class MutableStream {
   /// Reads raw bytes at the cursor.
   Uint8List readBytes(int count) => _readWith((r) => r.readBytes(count));
 
-  /// Reads exactly [count] bytes or throws [TruncatedInputError].
+  /// Reads exactly [count] bytes or throws [ScribeTruncatedInputError].
   Uint8List readBytesExact(int count) =>
       _readWith((r) => r.readBytesExact(count));
 

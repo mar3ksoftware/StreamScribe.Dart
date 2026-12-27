@@ -1,0 +1,9 @@
+builders:
+  scribe:
+    import: "package:streamscribe_generator/streamscribe_generator.dart"
+    builder_factories: ["scribeBuilder"]
+    build_extensions:
+      ".dart":
+        - ".scribe.g.dart"
+    auto_apply: dependents
+    build_to: source

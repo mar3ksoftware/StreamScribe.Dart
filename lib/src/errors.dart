@@ -22,15 +22,15 @@ class ScribeFormatError implements Exception {
 }
 
 /// Input ended before the value was complete (EndOfStreamException in .NET).
-class TruncatedInputError implements Exception {
+class ScribeTruncatedInputError implements Exception {
   /// Creates the error with a message.
-  const TruncatedInputError(this.message);
+  const ScribeTruncatedInputError(this.message);
 
   /// Human-readable error message.
   final String message;
 
   @override
-  String toString() => 'TruncatedInputError: $message';
+  String toString() => 'ScribeTruncatedInputError: $message';
 }
 
 /// A required stream context was not provided (ContextNullException in

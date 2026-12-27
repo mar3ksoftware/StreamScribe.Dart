@@ -7,6 +7,7 @@
 
 library;
 
+export 'src/annotations.dart';
 export 'src/bitfields.dart';
 export 'src/bitpack.dart';
 export 'src/bitwise.dart';

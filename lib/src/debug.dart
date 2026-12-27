@@ -78,15 +78,15 @@ String _prefixName(LengthPrefixName prefix) {
   }
 }
 
-String _encodingName(TextEncoding encoding) {
+String _encodingName(ScribeTextEncoding encoding) {
   switch (encoding) {
-    case TextEncoding.utf8:
+    case ScribeTextEncoding.utf8:
       return 'Utf8';
-    case TextEncoding.ascii:
+    case ScribeTextEncoding.ascii:
       return 'Ascii';
-    case TextEncoding.latin1:
+    case ScribeTextEncoding.latin1:
       return 'Latin1';
-    case TextEncoding.utf16:
+    case ScribeTextEncoding.utf16:
       return 'Utf16';
   }
 }
@@ -386,9 +386,9 @@ String _previewValue(Object? value, String? hint) {
 
 /// One structured row of an inspect walk: a decoded member (or a
 /// marker) with its byte span in the inspected buffer.
-class InspectEntry {
+class ScribeInspectEntry {
   /// Creates an inspect entry.
-  const InspectEntry(
+  const ScribeInspectEntry(
       {required this.offset,
       required this.endOffset,
       required this.path,
@@ -422,7 +422,7 @@ class _InspectWalk {
   final ResolvedOptions options;
 
   final StringBuffer _output = StringBuffer();
-  final List<InspectEntry> entries = [];
+  final List<ScribeInspectEntry> entries = [];
   var _lines = 0;
   var capped = false;
 
@@ -447,7 +447,7 @@ class _InspectWalk {
     if (_lines >= _maxInspectLines) {
       capped = true;
       _output.write('<... truncated: too many entries>\n');
-      entries.add(const InspectEntry(
+      entries.add(const ScribeInspectEntry(
           offset: -1,
           endOffset: -1,
           path: '',
@@ -465,7 +465,7 @@ class _InspectWalk {
     if (capped) return;
     if (_capReached()) return;
     _lines++;
-    entries.add(InspectEntry(
+    entries.add(ScribeInspectEntry(
         offset: start,
         endOffset: end,
         path: path,
@@ -485,7 +485,7 @@ class _InspectWalk {
     if (capped) return;
     if (_capReached()) return;
     _lines++;
-    entries.add(InspectEntry(
+    entries.add(ScribeInspectEntry(
         offset: -1,
         endOffset: -1,
         path: path,
@@ -655,7 +655,7 @@ class _InspectWalk {
             start,
             reader.position,
             at,
-            'string (${_encodingName(field.textEncoding ?? TextEncoding.utf8)}, ${_framing(field, model)})',
+            'string (${_encodingName(field.textEncoding ?? ScribeTextEncoding.utf8)}, ${_framing(field, model)})',
             _previewValue(text, null));
         return text;
       case 'bytes':
@@ -706,7 +706,7 @@ class _InspectWalk {
 
   String _readStringLike(FieldDef field, ModelDef model,
       List<FieldDef> fields, List<Object?> values, Endian endian) {
-    final encoding = field.textEncoding ?? TextEncoding.utf8;
+    final encoding = field.textEncoding ?? ScribeTextEncoding.utf8;
     if ((field.fixedLength ?? 0) > 0) {
       reader.checkLength(field.fixedLength!);
       return decodeFixedText(
@@ -749,7 +749,7 @@ class _InspectWalk {
       final start = reader.position;
       final count = reader.readLengthPrefix(resolvePrefix(field, model), endian);
       final text = decodeText(reader.readBytesExact(count),
-          el.textEncoding ?? TextEncoding.utf8, endian);
+          el.textEncoding ?? ScribeTextEncoding.utf8, endian);
       line(start, reader.position, path, 'string element',
           _previewValue(text, null));
       return;
@@ -824,7 +824,7 @@ String _describeElement(FieldDef field, ModelDef model) {
   return _clrShort[underlyingOf(el)] ?? underlyingOf(el);
 }
 
-({String text, List<InspectEntry> entries}) _inspectCore(
+({String text, List<ScribeInspectEntry> entries}) _inspectCore(
     PlanLike model, Uint8List bytes, ScribeOptions? options) {
   final opts = resolveOptions(options);
   final reader = WireReader(bytes, opts.maxArrayLength);
@@ -835,7 +835,7 @@ String _describeElement(FieldDef field, ModelDef model) {
     walk.plan(model, label, 0);
   } catch (err) {
     if (err is _FatalInspectError) rethrow;
-    if (err is TruncatedInputError) {
+    if (err is ScribeTruncatedInputError) {
       walk.marker(label, 'truncated: ${err.message}');
       incomplete = true;
     } else if (err is ScribeFormatError &&
@@ -864,8 +864,8 @@ String inspect(PlanLike model, Uint8List bytes, [ScribeOptions? options]) {
 }
 
 /// Decodes [bytes] as [model] and returns the structured equivalent
-/// of [inspect]: one [InspectEntry] per member, in stream order.
-List<InspectEntry> inspectEntries(PlanLike model, Uint8List bytes,
+/// of [inspect]: one [ScribeInspectEntry] per member, in stream order.
+List<ScribeInspectEntry> inspectEntries(PlanLike model, Uint8List bytes,
     [ScribeOptions? options]) {
   return _inspectCore(model, bytes, options).entries;
 }

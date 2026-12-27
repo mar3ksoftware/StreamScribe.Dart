@@ -79,7 +79,7 @@ void writeTyped(WireWriter writer, TypeOptions t, Object? value,
     case 'string':
       final payload = encodeText(
           value == null ? '' : value.toString(),
-          t.textEncoding ?? TextEncoding.utf8,
+          t.textEncoding ?? ScribeTextEncoding.utf8,
           endian);
       _writeFramedPayload(writer, payload, t, env, endian, owner, field, label);
       return;
@@ -186,11 +186,11 @@ Object? readTyped(WireReader reader, TypeOptions t, TypedEnv env,
       if (field != null && (field.fixedLength ?? 0) > 0) {
         reader.checkLength(field.fixedLength!);
         return decodeFixedText(reader.readFixedBytes(field.fixedLength!),
-            t.textEncoding ?? TextEncoding.utf8, endian);
+            t.textEncoding ?? ScribeTextEncoding.utf8, endian);
       }
       final count = _readCount(reader, t, env, endian, owner, field, label);
       return decodeText(reader.readBytesExact(count),
-          t.textEncoding ?? TextEncoding.utf8, endian);
+          t.textEncoding ?? ScribeTextEncoding.utf8, endian);
     case 'bytes':
       if (field != null && (field.fixedLength ?? 0) > 0) {
         reader.checkLength(field.fixedLength!);

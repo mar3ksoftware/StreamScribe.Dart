@@ -134,28 +134,28 @@ String _prefixName(int prefixInt) {
   }
 }
 
-int _encodingInt(TextEncoding encoding) {
+int _encodingInt(ScribeTextEncoding encoding) {
   switch (encoding) {
-    case TextEncoding.utf8:
+    case ScribeTextEncoding.utf8:
       return 0;
-    case TextEncoding.ascii:
+    case ScribeTextEncoding.ascii:
       return 1;
-    case TextEncoding.latin1:
+    case ScribeTextEncoding.latin1:
       return 2;
-    case TextEncoding.utf16:
+    case ScribeTextEncoding.utf16:
       return 3;
   }
 }
 
-String _encodingName(TextEncoding encoding) {
+String _encodingName(ScribeTextEncoding encoding) {
   switch (encoding) {
-    case TextEncoding.utf8:
+    case ScribeTextEncoding.utf8:
       return 'Utf8';
-    case TextEncoding.ascii:
+    case ScribeTextEncoding.ascii:
       return 'Ascii';
-    case TextEncoding.latin1:
+    case ScribeTextEncoding.latin1:
       return 'Latin1';
-    case TextEncoding.utf16:
+    case ScribeTextEncoding.utf16:
       return 'Utf16';
   }
 }
@@ -255,7 +255,7 @@ class _ResolvedMember {
   final String? when;
   final bool optional;
   final int padAfter;
-  final TextEncoding textEncoding;
+  final ScribeTextEncoding textEncoding;
   final String converterSegment;
   final String? inlineConverter;
 }
@@ -336,7 +336,7 @@ _ResolvedMember _resolveMember(FieldDef field, ModelDef model) {
     when: field.when != null ? canonicalWhen(field, model) : null,
     optional: field.optional,
     padAfter: field.padAfter ?? 0,
-    textEncoding: field.textEncoding ?? TextEncoding.utf8,
+    textEncoding: field.textEncoding ?? ScribeTextEncoding.utf8,
     converterSegment: field.converterName != null
         ? 'named:${field.converterName}'
         : field.converter != null
@@ -471,7 +471,7 @@ String dumpLayout(PlanLike model) {
     } else if (m.field.converter != null) {
       details += ', converter ${m.converterSegment}';
     }
-    if (m.textEncoding != TextEncoding.utf8) {
+    if (m.textEncoding != ScribeTextEncoding.utf8) {
       details += ', ${_encodingName(m.textEncoding)}';
     }
     if (m.optional) details += ', optional';

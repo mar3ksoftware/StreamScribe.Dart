@@ -10,25 +10,25 @@ import 'types.dart';
 
 /// Encodes text to bytes in the given encoding (.NET-compatible
 /// fallbacks: '?' for unmappable).
-Uint8List encodeText(String text, TextEncoding encoding, Endian endian) {
+Uint8List encodeText(String text, ScribeTextEncoding encoding, Endian endian) {
   switch (encoding) {
-    case TextEncoding.utf8:
+    case ScribeTextEncoding.utf8:
       return utf8.encode(text);
-    case TextEncoding.ascii:
+    case ScribeTextEncoding.ascii:
       final out = Uint8List(text.length);
       for (var i = 0; i < text.length; i++) {
         final c = text.codeUnitAt(i);
         out[i] = c <= 0x7f ? c : 0x3f; // '?'
       }
       return out;
-    case TextEncoding.latin1:
+    case ScribeTextEncoding.latin1:
       final out = Uint8List(text.length);
       for (var i = 0; i < text.length; i++) {
         final c = text.codeUnitAt(i);
         out[i] = c <= 0xff ? c : 0x3f; // '?'
       }
       return out;
-    case TextEncoding.utf16:
+    case ScribeTextEncoding.utf16:
       final out = Uint8List(text.length * 2);
       final le = isLittleEndian(endian);
       for (var i = 0; i < text.length; i++) {
@@ -47,23 +47,23 @@ Uint8List encodeText(String text, TextEncoding encoding, Endian endian) {
 
 /// Decodes bytes in the given encoding (invalid sequences are replaced,
 /// as in .NET).
-String decodeText(Uint8List bytes, TextEncoding encoding, Endian endian) {
+String decodeText(Uint8List bytes, ScribeTextEncoding encoding, Endian endian) {
   switch (encoding) {
-    case TextEncoding.utf8:
+    case ScribeTextEncoding.utf8:
       return utf8.decode(bytes, allowMalformed: true);
-    case TextEncoding.ascii:
+    case ScribeTextEncoding.ascii:
       final out = StringBuffer();
       for (final b in bytes) {
         out.writeCharCode(b <= 0x7f ? b : 0x3f);
       }
       return out.toString();
-    case TextEncoding.latin1:
+    case ScribeTextEncoding.latin1:
       final out = StringBuffer();
       for (final b in bytes) {
         out.writeCharCode(b);
       }
       return out.toString();
-    case TextEncoding.utf16:
+    case ScribeTextEncoding.utf16:
       final le = isLittleEndian(endian);
       final units = bytes.length ~/ 2;
       final codes = List<int>.filled(units, 0);
@@ -79,8 +79,8 @@ String decodeText(Uint8List bytes, TextEncoding encoding, Endian endian) {
 /// Decodes a fixed-size string payload the way the .NET backend does: the
 /// payload is cut at the first NUL byte (UTF-16: first zero code unit), so
 /// zero padding written by the encoder is not part of the string.
-String decodeFixedText(Uint8List bytes, TextEncoding encoding, Endian endian) {
-  if (encoding == TextEncoding.utf16) {
+String decodeFixedText(Uint8List bytes, ScribeTextEncoding encoding, Endian endian) {
+  if (encoding == ScribeTextEncoding.utf16) {
     var end = bytes.length & ~1;
     for (var i = 0; i + 1 < bytes.length; i += 2) {
       if (bytes[i] == 0 && bytes[i + 1] == 0) {

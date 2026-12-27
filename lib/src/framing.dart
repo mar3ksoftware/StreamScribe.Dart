@@ -1,6 +1,6 @@
 // Message framing and tagged envelopes (WIRE-SPEC section 14): by
 // default 4-byte little-endian length-prefixed frames (configurable
-// to 1- or 2-byte prefixes via [FramingOptions]), async stream
+// to 1- or 2-byte prefixes via [ScribeFramingOptions]), async stream
 // framing over [Stream] chunk sources, and strictly-increasing
 // tag + length + payload envelopes for independently versioned fields.
 
@@ -15,22 +15,22 @@ import 'types.dart';
 import 'writer.dart';
 
 /// Width of a frame's payload-length prefix.
-enum FrameLengthPrefix { u8, u16, u32 }
+enum ScribeFrameLengthPrefix { u8, u16, u32 }
 
 /// Per-frame payload compression for framing.
-enum FrameCompression { none, lz4 }
+enum ScribeFrameCompression { none, lz4 }
 
 /// Frame length-prefix options: the width and byte order of the
 /// payload-length prefix preceding each frame. The defaults (`u32`,
 /// little-endian) produce frames byte-identical to earlier releases.
-class FramingOptions {
+class ScribeFramingOptions {
   /// Creates framing options.
-  const FramingOptions(
+  const ScribeFramingOptions(
       {this.lengthPrefix, this.endian, this.compression});
 
   /// Length prefix width: u8 (max 255 bytes), u16 (max 65,535) or u32.
   /// Default u32.
-  final FrameLengthPrefix? lengthPrefix;
+  final ScribeFrameLengthPrefix? lengthPrefix;
 
   /// Byte order for u16/u32 prefixes ('u8' has none). Default little.
   final Endian? endian;
@@ -38,31 +38,31 @@ class FramingOptions {
   /// Per-frame payload compression: none (default) writes payloads
   /// verbatim, lz4 wraps each payload as VarUInt32 original length +
   /// VarUInt32 compressed length + LZ4 block.
-  final FrameCompression? compression;
+  final ScribeFrameCompression? compression;
 }
 
 class _ResolvedFraming {
   const _ResolvedFraming(
       this.prefix, this.endian, this.headerSize, this.maxPayload, this.compression);
-  final FrameLengthPrefix prefix;
+  final ScribeFrameLengthPrefix prefix;
   final Endian endian;
   final int headerSize;
   final int maxPayload;
-  final FrameCompression compression;
+  final ScribeFrameCompression compression;
 }
 
-_ResolvedFraming _resolveFraming(FramingOptions? options) {
-  final prefix = options?.lengthPrefix ?? FrameLengthPrefix.u32;
+_ResolvedFraming _resolveFraming(ScribeFramingOptions? options) {
+  final prefix = options?.lengthPrefix ?? ScribeFrameLengthPrefix.u32;
   return _ResolvedFraming(
     prefix,
     options?.endian ?? Endian.little,
-    prefix == FrameLengthPrefix.u8 ? 1 : prefix == FrameLengthPrefix.u16 ? 2 : 4,
-    prefix == FrameLengthPrefix.u8
+    prefix == ScribeFrameLengthPrefix.u8 ? 1 : prefix == ScribeFrameLengthPrefix.u16 ? 2 : 4,
+    prefix == ScribeFrameLengthPrefix.u8
         ? 0xff
-        : prefix == FrameLengthPrefix.u16
+        : prefix == ScribeFrameLengthPrefix.u16
             ? 0xffff
             : 0xffffffff,
-    options?.compression ?? FrameCompression.none,
+    options?.compression ?? ScribeFrameCompression.none,
   );
 }
 
@@ -120,19 +120,19 @@ Uint8List decompressFramePayload(Uint8List payload,
 void _checkFramePayloadLength(int length, _ResolvedFraming framing) {
   if (length > framing.maxPayload) {
     throw ScribeFormatError(
-        'Frame payload is $length bytes, which exceeds the maximum of ${framing.maxPayload} bytes for a ${framing.prefix.name} length prefix. Use a wider lengthPrefix (FramingOptions).');
+        'Frame payload is $length bytes, which exceeds the maximum of ${framing.maxPayload} bytes for a ${framing.prefix.name} length prefix. Use a wider lengthPrefix (ScribeFramingOptions).');
   }
 }
 
 void _writeFrameLength(WireWriter writer, int length, _ResolvedFraming framing) {
   switch (framing.prefix) {
-    case FrameLengthPrefix.u8:
+    case ScribeFrameLengthPrefix.u8:
       writer.writeUInt8(length);
       break;
-    case FrameLengthPrefix.u16:
+    case ScribeFrameLengthPrefix.u16:
       writer.writeUInt16(length, framing.endian);
       break;
-    case FrameLengthPrefix.u32:
+    case ScribeFrameLengthPrefix.u32:
       writer.writeUInt32(length, framing.endian);
       break;
   }
@@ -140,24 +140,24 @@ void _writeFrameLength(WireWriter writer, int length, _ResolvedFraming framing) 
 
 int _readFrameLength(WireReader reader, _ResolvedFraming framing) {
   switch (framing.prefix) {
-    case FrameLengthPrefix.u8:
+    case ScribeFrameLengthPrefix.u8:
       return reader.readUInt8();
-    case FrameLengthPrefix.u16:
+    case ScribeFrameLengthPrefix.u16:
       return reader.readUInt16(framing.endian);
-    case FrameLengthPrefix.u32:
+    case ScribeFrameLengthPrefix.u32:
       return reader.readUInt32(framing.endian);
   }
 }
 
 int _decodeFrameLength(Uint8List header, _ResolvedFraming framing) {
   switch (framing.prefix) {
-    case FrameLengthPrefix.u8:
+    case ScribeFrameLengthPrefix.u8:
       return header[0];
-    case FrameLengthPrefix.u16:
+    case ScribeFrameLengthPrefix.u16:
       return framing.endian == Endian.big
           ? (header[0] << 8) | header[1]
           : header[0] | (header[1] << 8);
-    case FrameLengthPrefix.u32:
+    case ScribeFrameLengthPrefix.u32:
       final v = framing.endian == Endian.big
           ? (header[0] << 24) | (header[1] << 16) | (header[2] << 8) | header[3]
           : header[0] | (header[1] << 8) | (header[2] << 16) | (header[3] << 24);
@@ -168,9 +168,9 @@ int _decodeFrameLength(Uint8List header, _ResolvedFraming framing) {
 /// Writes one frame: payload-length prefix (UInt32LE by default) +
 /// payload. With lz4 compression the payload is LZ4-wrapped first.
 void writeMessageFrame(WireWriter writer, Uint8List payload,
-    [FramingOptions? framing]) {
+    [ScribeFramingOptions? framing]) {
   final resolved = _resolveFraming(framing);
-  final effective = resolved.compression == FrameCompression.lz4
+  final effective = resolved.compression == ScribeFrameCompression.lz4
       ? compressFramePayload(payload)
       : payload;
   _checkFramePayloadLength(effective.length, resolved);
@@ -181,7 +181,7 @@ void writeMessageFrame(WireWriter writer, Uint8List payload,
 /// Reads all frames until a clean end of input. Frame lengths are
 /// capped at maxArrayLength (default 1,000,000).
 List<Uint8List> readMessageFrames(Uint8List bytes,
-    [ScribeOptions? options, FramingOptions? framing]) {
+    [ScribeOptions? options, ScribeFramingOptions? framing]) {
   final resolved = _resolveFraming(framing);
   final maxLength = options?.maxArrayLength ?? defaultMaxArrayLength;
   final reader = WireReader(bytes, maxLength);
@@ -189,7 +189,7 @@ List<Uint8List> readMessageFrames(Uint8List bytes,
   while (!reader.atEnd) {
     final length = reader.checkLength(_readFrameLength(reader, resolved));
     final raw = reader.readBytesExact(length);
-    frames.add(resolved.compression == FrameCompression.lz4
+    frames.add(resolved.compression == ScribeFrameCompression.lz4
         ? decompressFramePayload(raw, maxLength)
         : raw);
   }
@@ -199,9 +199,9 @@ List<Uint8List> readMessageFrames(Uint8List bytes,
 /// One frame found by [scanFrames]: where a length-prefixed frame
 /// starts, what its header declares, and whether the buffer contains
 /// the whole frame. Diagnostic counterpart of [readMessageFrames].
-class FrameInfo {
+class ScribeFrameInfo {
   /// Creates frame info.
-  const FrameInfo({
+  const ScribeFrameInfo({
     required this.index,
     required this.offset,
     required this.headerLength,
@@ -236,14 +236,14 @@ class FrameInfo {
 /// Scans concatenated length-prefixed frames without decoding
 /// payloads. With lz4 compression the declared lengths and payload
 /// slices are the compressed on-wire bytes.
-List<FrameInfo> scanFrames(Uint8List bytes, [FramingOptions? framing]) {
+List<ScribeFrameInfo> scanFrames(Uint8List bytes, [ScribeFramingOptions? framing]) {
   final resolved = _resolveFraming(framing);
-  final out = <FrameInfo>[];
+  final out = <ScribeFrameInfo>[];
   var offset = 0;
   while (offset < bytes.length) {
     final remaining = bytes.length - offset;
     if (remaining < resolved.headerSize) {
-      out.add(FrameInfo(
+      out.add(ScribeFrameInfo(
           index: out.length,
           offset: offset,
           headerLength: remaining,
@@ -257,7 +257,7 @@ List<FrameInfo> scanFrames(Uint8List bytes, [FramingOptions? framing]) {
         Uint8List.sublistView(bytes, offset, offset + resolved.headerSize),
         resolved);
     if (declared > remaining - resolved.headerSize) {
-      out.add(FrameInfo(
+      out.add(ScribeFrameInfo(
           index: out.length,
           offset: offset,
           headerLength: resolved.headerSize,
@@ -267,7 +267,7 @@ List<FrameInfo> scanFrames(Uint8List bytes, [FramingOptions? framing]) {
           isTruncated: true));
       break;
     }
-    out.add(FrameInfo(
+    out.add(ScribeFrameInfo(
         index: out.length,
         offset: offset,
         headerLength: resolved.headerSize,
@@ -378,9 +378,9 @@ Map<int, Uint8List> readTagged(Uint8List bytes, [TaggedOptions? options]) {
 /// One tagged field with its payload copied out of the message — the
 /// building block for preserving unknown fields across a
 /// decode/rewrite round-trip.
-class TaggedField {
+class ScribeTaggedField {
   /// Creates a tagged field.
-  const TaggedField({required this.tag, required this.payload});
+  const ScribeTaggedField({required this.tag, required this.payload});
 
   /// Positive, strictly increasing tag (tag 0 is reserved).
   final int tag;
@@ -391,10 +391,10 @@ class TaggedField {
 
 /// Reads every field of a tagged message in wire order, including
 /// tags this peer does not understand.
-List<TaggedField> readAllFields(Uint8List bytes, {int? maxMessageLength}) {
+List<ScribeTaggedField> readAllFields(Uint8List bytes, {int? maxMessageLength}) {
   _checkMessageLength(bytes, maxMessageLength);
   final reader = WireReader(bytes);
-  final out = <TaggedField>[];
+  final out = <ScribeTaggedField>[];
   var prev = 0;
   while (!reader.atEnd) {
     final tag = reader.readUInt32(Endian.little);
@@ -407,7 +407,7 @@ List<TaggedField> readAllFields(Uint8List bytes, {int? maxMessageLength}) {
           'Tagged envelope tags must be strictly increasing (tag $tag after $prev).');
     }
     prev = tag;
-    out.add(TaggedField(tag: tag, payload: reader.readBytesExact(length)));
+    out.add(ScribeTaggedField(tag: tag, payload: reader.readBytesExact(length)));
   }
   return out;
 }
@@ -415,7 +415,7 @@ List<TaggedField> readAllFields(Uint8List bytes, {int? maxMessageLength}) {
 /// Writes tagged fields in the given order (validating strictly
 /// increasing positive tags), so unknown fields survive a
 /// decode/modify/rewrite round-trip in their original positions.
-Uint8List writeAllFields(Iterable<TaggedField> fields,
+Uint8List writeAllFields(Iterable<ScribeTaggedField> fields,
     {Iterable<int>? reservedTags, int? maxMessageLength}) {
   final reserved = {...?reservedTags};
   final writer = WireWriter();
@@ -445,9 +445,9 @@ Uint8List writeAllFields(Iterable<TaggedField> fields,
 }
 
 /// One tagged field found by [scanTaggedFields].
-class TaggedFieldInfo {
+class ScribeTaggedFieldInfo {
   /// Creates tagged field info.
-  const TaggedFieldInfo({
+  const ScribeTaggedFieldInfo({
     required this.index,
     required this.tag,
     required this.offset,
@@ -485,14 +485,14 @@ class TaggedFieldInfo {
 
 /// Scans one tagged message and reports where each field starts,
 /// without decoding payloads.
-List<TaggedFieldInfo> scanTaggedFields(Uint8List bytes) {
-  final out = <TaggedFieldInfo>[];
+List<ScribeTaggedFieldInfo> scanTaggedFields(Uint8List bytes) {
+  final out = <ScribeTaggedFieldInfo>[];
   var offset = 0;
   var prev = 0;
   while (offset < bytes.length) {
     final remaining = bytes.length - offset;
     if (remaining < 8) {
-      out.add(TaggedFieldInfo(
+      out.add(ScribeTaggedFieldInfo(
           index: out.length,
           tag: 0,
           offset: offset,
@@ -511,7 +511,7 @@ List<TaggedFieldInfo> scanTaggedFields(Uint8List bytes) {
     final tag = readLe32(offset);
     final length = readLe32(offset + 4);
     if (tag <= prev) {
-      out.add(TaggedFieldInfo(
+      out.add(ScribeTaggedFieldInfo(
           index: out.length,
           tag: tag,
           offset: offset,
@@ -523,7 +523,7 @@ List<TaggedFieldInfo> scanTaggedFields(Uint8List bytes) {
       break;
     }
     if (length > remaining - 8) {
-      out.add(TaggedFieldInfo(
+      out.add(ScribeTaggedFieldInfo(
           index: out.length,
           tag: tag,
           offset: offset,
@@ -534,7 +534,7 @@ List<TaggedFieldInfo> scanTaggedFields(Uint8List bytes) {
           isOutOfOrder: false));
       break;
     }
-    out.add(TaggedFieldInfo(
+    out.add(ScribeTaggedFieldInfo(
         index: out.length,
         tag: tag,
         offset: offset,
@@ -589,7 +589,7 @@ class _ChunkReader {
 
   Future<Uint8List> _readExact(int count, String what) async {
     if (!await _fillUntil(count)) {
-      throw TruncatedInputError(
+      throw ScribeTruncatedInputError(
           'Truncated input: $what ends after $_buffered of $count byte(s).');
     }
     final out = Uint8List.fromList(_buf.sublist(_pos, _pos + count));
@@ -605,7 +605,7 @@ class _ChunkReader {
   Future<Uint8List?> readFrame(int maxLength, _ResolvedFraming framing) async {
     if (!await _fillUntil(framing.headerSize)) {
       if (_buffered == 0) return null;
-      throw TruncatedInputError(
+      throw ScribeTruncatedInputError(
           'Truncated input: frame header ends after $_buffered byte(s).');
     }
     final header = await _readExact(framing.headerSize, 'frame header');
@@ -615,7 +615,7 @@ class _ChunkReader {
           'Length $unsigned exceeds the maximum of $maxLength (MaxArrayLength).');
     }
     final raw = await _readExact(unsigned, 'frame payload');
-    return framing.compression == FrameCompression.lz4
+    return framing.compression == ScribeFrameCompression.lz4
         ? decompressFramePayload(raw, maxLength)
         : raw;
   }
@@ -627,7 +627,7 @@ class _ChunkReader {
 
 /// Writes one length-prefixed frame (payload bytes) to a chunk sink.
 Future<void> writeMessageFrameAsync(
-    ChunkSink sink, Uint8List payload, [FramingOptions? framing]) async {
+    ChunkSink sink, Uint8List payload, [ScribeFramingOptions? framing]) async {
   final writer = WireWriter();
   writeMessageFrame(writer, payload, framing);
   await sink(writer.toBytes());
@@ -636,22 +636,22 @@ Future<void> writeMessageFrameAsync(
 /// Serializes a model and writes it as one length-prefixed frame.
 Future<void> writeMessageAsync(ChunkSink sink, ModelDef model,
     Map<String, Object?> value,
-    [ScribeOptions? options, FramingOptions? framing]) async {
+    [ScribeOptions? options, ScribeFramingOptions? framing]) async {
   await writeMessageFrameAsync(
       sink, serialize(model, value, options), framing);
 }
 
 /// Reads exactly one frame from a chunk source. Throws
-/// [TruncatedInputError] on clean EOF or truncation.
+/// [ScribeTruncatedInputError] on clean EOF or truncation.
 Future<Uint8List> readMessageFrameAsync(ChunkSource source,
-    [ScribeOptions? options, FramingOptions? framing]) async {
+    [ScribeOptions? options, ScribeFramingOptions? framing]) async {
   final reader = _ChunkReader(StreamIterator(source));
   try {
     final frame = await reader.readFrame(
         options?.maxArrayLength ?? defaultMaxArrayLength,
         _resolveFraming(framing));
     if (frame == null) {
-      throw const TruncatedInputError(
+      throw const ScribeTruncatedInputError(
           'Truncated input: stream ended before a frame header.');
     }
     return frame;
@@ -663,14 +663,14 @@ Future<Uint8List> readMessageFrameAsync(ChunkSource source,
 /// Reads the first frame from a chunk source and deserializes it as a model.
 Future<Map<String, Object?>> readMessageAsync(
     ChunkSource source, ModelDef model,
-    [ScribeOptions? options, FramingOptions? framing]) async {
+    [ScribeOptions? options, ScribeFramingOptions? framing]) async {
   final payload = await readMessageFrameAsync(source, options, framing);
   return deserialize(model, payload, options);
 }
 
 /// Yields frames from a chunk source until a clean end of input.
 Stream<Uint8List> readMessageFramesAsync(ChunkSource source,
-    [ScribeOptions? options, FramingOptions? framing]) async* {
+    [ScribeOptions? options, ScribeFramingOptions? framing]) async* {
   final reader = _ChunkReader(StreamIterator(source));
   final resolved = _resolveFraming(framing);
   try {
@@ -689,7 +689,7 @@ Stream<Uint8List> readMessageFramesAsync(ChunkSource source,
 /// of input.
 Stream<Map<String, Object?>> readMessagesAsync(
     ChunkSource source, ModelDef model,
-    [ScribeOptions? options, FramingOptions? framing]) async* {
+    [ScribeOptions? options, ScribeFramingOptions? framing]) async* {
   await for (final payload
       in readMessageFramesAsync(source, options, framing)) {
     yield deserialize(model, payload, options);

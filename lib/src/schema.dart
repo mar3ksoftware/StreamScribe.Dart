@@ -817,15 +817,15 @@ String _csharpPrefixName(LengthPrefixName prefix) {
   }
 }
 
-String _csharpEncodingName(TextEncoding encoding) {
+String _csharpEncodingName(ScribeTextEncoding encoding) {
   switch (encoding) {
-    case TextEncoding.ascii:
+    case ScribeTextEncoding.ascii:
       return 'Ascii';
-    case TextEncoding.latin1:
+    case ScribeTextEncoding.latin1:
       return 'Latin1';
-    case TextEncoding.utf16:
+    case ScribeTextEncoding.utf16:
       return 'Utf16';
-    case TextEncoding.utf8:
+    case ScribeTextEncoding.utf8:
       return 'Utf8';
   }
 }
@@ -855,7 +855,7 @@ String _csharpFieldAttr(FieldDef field) {
   if ((field.fixedLength ?? 0) != 0) {
     parts.add('FixedLength = ${field.fixedLength}');
   }
-  // Format/LengthPrefix/TextEncoding: emitted only when explicitly set
+  // Format/LengthPrefix/ScribeTextEncoding: emitted only when explicitly set
   // on the field (the resolved framing default is never stamped).
   if (field.format != null && _csharpFormats[field.format!] != null) {
     parts.add('Format = ScribeFormat.${_csharpFormats[field.format!]}');
@@ -865,7 +865,7 @@ String _csharpFieldAttr(FieldDef field) {
         'LengthPrefix = ScribeLengthPrefix.${_csharpPrefixName(field.lengthPrefix!)}');
   }
   if (field.textEncoding != null &&
-      field.textEncoding != TextEncoding.utf8) {
+      field.textEncoding != ScribeTextEncoding.utf8) {
     parts.add(
         'TextEncoding = ScribeTextEncoding.${_csharpEncodingName(field.textEncoding!)}');
   }
@@ -1116,7 +1116,7 @@ List<String> _tsModelFieldParts(FieldDef field) {
   if (field.lengthPrefix != null) {
     parts.add("lengthPrefix: '${_prefixWireName(field.lengthPrefix!)}'");
   }
-  if (field.textEncoding != null && field.textEncoding != TextEncoding.utf8) {
+  if (field.textEncoding != null && field.textEncoding != ScribeTextEncoding.utf8) {
     parts.add("textEncoding: '${_encodingWireName(field.textEncoding!)}'");
   }
   if ((field.fixedLength ?? 0) != 0) {
@@ -1179,15 +1179,15 @@ String _prefixWireName(LengthPrefixName prefix) {
   }
 }
 
-String _encodingWireName(TextEncoding encoding) {
+String _encodingWireName(ScribeTextEncoding encoding) {
   switch (encoding) {
-    case TextEncoding.utf8:
+    case ScribeTextEncoding.utf8:
       return 'utf8';
-    case TextEncoding.ascii:
+    case ScribeTextEncoding.ascii:
       return 'ascii';
-    case TextEncoding.latin1:
+    case ScribeTextEncoding.latin1:
       return 'latin1';
-    case TextEncoding.utf16:
+    case ScribeTextEncoding.utf16:
       return 'utf16';
   }
 }
@@ -1313,7 +1313,7 @@ List<String> _pyModelFieldOptions(FieldDef field) {
   if (field.lengthPrefix != null) {
     options.add('length_prefix = "${_prefixWireName(field.lengthPrefix!)}"');
   }
-  if (field.textEncoding != null && field.textEncoding != TextEncoding.utf8) {
+  if (field.textEncoding != null && field.textEncoding != ScribeTextEncoding.utf8) {
     options.add('text_encoding = "${_encodingWireName(field.textEncoding!)}"');
   }
   if ((field.fixedLength ?? 0) != 0) {
@@ -1424,7 +1424,7 @@ String _goModelTag(FieldDef field) {
   if (field.lengthPrefix != null) {
     tokens.add('prefix=${_prefixWireName(field.lengthPrefix!).toLowerCase()}');
   }
-  if (field.textEncoding != null && field.textEncoding != TextEncoding.utf8) {
+  if (field.textEncoding != null && field.textEncoding != ScribeTextEncoding.utf8) {
     tokens.add('encoding=${_encodingWireName(field.textEncoding!).toLowerCase()}');
   }
   if (field.endian == Endian.big) tokens.add('endian=big');

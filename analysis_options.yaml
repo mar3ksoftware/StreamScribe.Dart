@@ -1,6 +1,10 @@
 analyzer:
   language:
     strict-casts: true
+  # Nested package with its own pubspec/analysis_options; analyze it from
+  # its own directory (its deps are not part of this package).
+  exclude:
+    - streamscribe_generator/**
 
 linter:
   rules:

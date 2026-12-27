@@ -1,6 +1,6 @@
 // Sequential reader over a byte array with bounds tracking and length caps
 // (WIRE-SPEC sections 2-5, 12). Truncated input throws
-// [TruncatedInputError]; malformed framing throws [ScribeFormatError].
+// [ScribeTruncatedInputError]; malformed framing throws [ScribeFormatError].
 // Signed 64-bit values read as [int], unsigned 64-bit values as [BigInt],
 // and decimals read as [ScribeDecimal].
 
@@ -20,7 +20,7 @@ td.Endian _tdEndian(Endian endian) =>
 
 /// Low-level cursor reader over a [td.Uint8List] (the two-object style
 /// counterpart of `ImmutableStream`). Reads are bounds-checked and throw
-/// [TruncatedInputError] when the input ends early.
+/// [ScribeTruncatedInputError] when the input ends early.
 class WireReader {
   /// Creates a reader over [bytes] with a [maxArrayLength] cap.
   WireReader(this.bytes, [this.maxArrayLength = defaultMaxArrayLength])
@@ -55,12 +55,12 @@ class WireReader {
 
   void _need(int count) {
     if (count < 0 || _pos + count > bytes.length) {
-      throw TruncatedInputError(
+      throw ScribeTruncatedInputError(
           'Truncated input: wanted $count byte(s) at offset $_pos (length ${bytes.length}).');
     }
   }
 
-  /// Skips [count] bytes, throwing [TruncatedInputError] past the end.
+  /// Skips [count] bytes, throwing [ScribeTruncatedInputError] past the end.
   void skip(int count) {
     _need(count);
     _pos += count;
@@ -154,11 +154,11 @@ class WireReader {
     return count;
   }
 
-  /// Fills `destination` completely or throws [TruncatedInputError].
+  /// Fills `destination` completely or throws [ScribeTruncatedInputError].
   void readExactly(td.Uint8List destination) {
     final read = readInto(destination);
     if (read < destination.length) {
-      throw TruncatedInputError(
+      throw ScribeTruncatedInputError(
           'Cannot read ${destination.length} bytes at position $_pos (got $read).');
     }
   }
@@ -166,7 +166,7 @@ class WireReader {
   /// Byte at an absolute index (the stream indexer in .NET).
   int byteAt(int index) {
     if (index < 0 || index >= bytes.length) {
-      throw TruncatedInputError(
+      throw ScribeTruncatedInputError(
           'Index $index is outside the stream (length ${bytes.length}).');
     }
     return bytes[index];
@@ -428,7 +428,7 @@ class WireReader {
     final len = readUInt8();
     return len == 0
         ? ''
-        : decodeText(readBytesExact(len), TextEncoding.utf8, Endian.little);
+        : decodeText(readBytesExact(len), ScribeTextEncoding.utf8, Endian.little);
   }
 
   /// Reads a UTF-8 string with a 2-byte length prefix in [endian].
@@ -436,7 +436,7 @@ class WireReader {
     final len = readUInt16(endian);
     return len == 0
         ? ''
-        : decodeText(readBytesExact(len), TextEncoding.utf8, endian);
+        : decodeText(readBytesExact(len), ScribeTextEncoding.utf8, endian);
   }
 
   /// Reads a UTF-8 string with a 4-byte length prefix in [endian].
@@ -447,7 +447,7 @@ class WireReader {
     }
     return len == 0
         ? ''
-        : decodeText(readBytesExact(len), TextEncoding.utf8, endian);
+        : decodeText(readBytesExact(len), ScribeTextEncoding.utf8, endian);
   }
 
   /// Reads a signed 16-bit integer in big-endian byte order.

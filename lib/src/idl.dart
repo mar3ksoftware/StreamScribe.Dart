@@ -18,9 +18,9 @@ import 'types.dart';
 
 /// A parsed IDL document: model, enum and union definitions in
 /// source order per kind.
-class IdlDocument {
+class ScribeIdlDocument {
   /// Creates an IDL document.
-  const IdlDocument({required this.models, required this.enums, required this.unions});
+  const ScribeIdlDocument({required this.models, required this.enums, required this.unions});
 
   /// Model definitions (pass through defineModel before use if desired).
   final List<ModelDef> models;
@@ -196,7 +196,7 @@ class _RawIdlUnion {
 
 /// Parses IDL text into model/enum/union definitions usable with
 /// serialize/deserialize and every schema exporter.
-IdlDocument parseIdl(String text) {
+ScribeIdlDocument parseIdl(String text) {
   final tokens = _tokenizeIdl(text);
   var pos = 0;
   _IdlToken peek() => tokens[pos];
@@ -484,7 +484,7 @@ IdlDocument parseIdl(String text) {
       Endian? endian;
       IntFormat? format;
       LengthPrefixName? prefix;
-      TextEncoding? encoding;
+      ScribeTextEncoding? encoding;
       int? fixedLength;
       int? padAfter;
       int? bitOffset;
@@ -538,11 +538,11 @@ IdlDocument parseIdl(String text) {
             prefix = p;
             break;
           case 'encoding':
-            const encodings = <String, TextEncoding>{
-              'utf8': TextEncoding.utf8,
-              'ascii': TextEncoding.ascii,
-              'latin1': TextEncoding.latin1,
-              'utf16': TextEncoding.utf16,
+            const encodings = <String, ScribeTextEncoding>{
+              'utf8': ScribeTextEncoding.utf8,
+              'ascii': ScribeTextEncoding.ascii,
+              'latin1': ScribeTextEncoding.latin1,
+              'utf16': ScribeTextEncoding.utf16,
             };
             final enc = encodings[optValue.toLowerCase().replaceAll('-', '')];
             if (enc == null) {
@@ -632,5 +632,5 @@ IdlDocument parseIdl(String text) {
     }
   }
 
-  return IdlDocument(models: models, enums: enums, unions: unions);
+  return ScribeIdlDocument(models: models, enums: enums, unions: unions);
 }

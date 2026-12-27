@@ -142,14 +142,14 @@ void main() {
       expect(bytesEqual(serialize(model, disarmed), disarmedBytes), isTrue);
     });
 
-    test('truncated input throws TruncatedInputError', () {
+    test('truncated input throws ScribeTruncatedInputError', () {
       final bytes = vector('G1_Primitives.bin');
       expect(
           () => deserialize(
               goldenPrimitives, bytes.sublist(0, bytes.length - 1)),
-          throwsA(isA<TruncatedInputError>()));
+          throwsA(isA<ScribeTruncatedInputError>()));
       expect(() => deserialize(goldenPrimitives, Uint8List(0)),
-          throwsA(isA<TruncatedInputError>()));
+          throwsA(isA<ScribeTruncatedInputError>()));
     });
   });
 
@@ -318,21 +318,21 @@ void main() {
       expect(utf8.decode(frames[1]), 'second');
       expect(
           () => readMessageFrames(Uint8List.fromList([5, 0, 0, 0, 1])),
-          throwsA(isA<TruncatedInputError>()));
+          throwsA(isA<ScribeTruncatedInputError>()));
     });
 
     test('framing length prefix is configurable (u8/u16, both endians)', () {
       final w8 = WireWriter();
       writeMessageFrame(w8, Uint8List.fromList([1, 2, 3]),
-          const FramingOptions(lengthPrefix: FrameLengthPrefix.u8));
+          const ScribeFramingOptions(lengthPrefix: ScribeFrameLengthPrefix.u8));
       expect(w8.toBytes(), [3, 1, 2, 3]);
       expect(
           readMessageFrames(w8.toBytes(), null,
-              const FramingOptions(lengthPrefix: FrameLengthPrefix.u8))[0],
+              const ScribeFramingOptions(lengthPrefix: ScribeFrameLengthPrefix.u8))[0],
           [1, 2, 3]);
       expect(
           () => writeMessageFrame(WireWriter(), Uint8List(300),
-              const FramingOptions(lengthPrefix: FrameLengthPrefix.u8)),
+              const ScribeFramingOptions(lengthPrefix: ScribeFrameLengthPrefix.u8)),
           throwsA(isA<ScribeFormatError>()));
 
       final w16 = WireWriter();
@@ -340,14 +340,14 @@ void main() {
       writeMessageFrame(
           w16,
           payload300,
-          const FramingOptions(
-              lengthPrefix: FrameLengthPrefix.u16, endian: Endian.big));
+          const ScribeFramingOptions(
+              lengthPrefix: ScribeFrameLengthPrefix.u16, endian: Endian.big));
       final b16 = w16.toBytes();
       expect([b16[0], b16[1]], [0x01, 0x2c]);
     });
 
     test('lz4-compressed frames round-trip and match the [0,0] empty form', () {
-      const framing = FramingOptions(compression: FrameCompression.lz4);
+      const framing = ScribeFramingOptions(compression: ScribeFrameCompression.lz4);
       final payload = Uint8List.fromList(
           utf8.encode('compressible compressible compressible payload payload'));
       final w = WireWriter();
@@ -366,7 +366,7 @@ void main() {
     });
 
     test('lz4-compressed async frames round-trip', () async {
-      const framing = FramingOptions(compression: FrameCompression.lz4);
+      const framing = ScribeFramingOptions(compression: ScribeFrameCompression.lz4);
       final chunks = <Uint8List>[];
       Future<void> sink(Uint8List chunk) async {
         chunks.add(Uint8List.fromList(chunk));
@@ -430,8 +430,8 @@ void main() {
       final cutPayload = scanFrames(both.sublist(0, 6));
       expect(cutPayload[0].isTruncated, isTrue);
       expect(cutPayload[0].declaredLength, 3);
-      const be = FramingOptions(
-          lengthPrefix: FrameLengthPrefix.u16, endian: Endian.big);
+      const be = ScribeFramingOptions(
+          lengthPrefix: ScribeFrameLengthPrefix.u16, endian: Endian.big);
       final beFrames = scanFrames(
           Uint8List.fromList([0x00, 0x03, 9, 8, 7]), be);
       expect(beFrames[0].headerLength, 2);
@@ -470,20 +470,20 @@ void main() {
       expect(fields.map((f) => f.tag).toList(), [1, 2, 9]);
       expect(fields[0].payload, [10, 11]);
       final rewritten = writeAllFields([
-        TaggedField(tag: 1, payload: Uint8List.fromList([10, 11])),
-        TaggedField(tag: 2, payload: Uint8List.fromList([21])),
-        TaggedField(tag: 9, payload: Uint8List.fromList([90])),
+        ScribeTaggedField(tag: 1, payload: Uint8List.fromList([10, 11])),
+        ScribeTaggedField(tag: 2, payload: Uint8List.fromList([21])),
+        ScribeTaggedField(tag: 9, payload: Uint8List.fromList([90])),
       ]);
       expect(readTagged(rewritten)[2], [21]);
       expect(
           () => writeAllFields([
-                TaggedField(tag: 2, payload: Uint8List(0)),
-                TaggedField(tag: 1, payload: Uint8List(0)),
+                ScribeTaggedField(tag: 2, payload: Uint8List(0)),
+                ScribeTaggedField(tag: 1, payload: Uint8List(0)),
               ]),
           throwsA(isA<ScribeFormatError>()));
       expect(
           () => writeAllFields(
-              [TaggedField(tag: 0, payload: Uint8List(0))]),
+              [ScribeTaggedField(tag: 0, payload: Uint8List(0))]),
           throwsA(isA<ScribeFormatError>()));
     });
 

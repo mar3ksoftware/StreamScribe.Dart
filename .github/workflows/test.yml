@@ -18,3 +18,9 @@ jobs:
         run: dart analyze
       - name: Test
         run: dart test
+      - name: Generator package: analyze + test
+        working-directory: streamscribe_generator
+        run: |
+          dart pub get
+          dart analyze
+          dart test

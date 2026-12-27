@@ -24,7 +24,7 @@ Endian parseEndian(String? name) => name == 'big' ? Endian.big : Endian.little;
 enum LengthPrefixName { varUInt32, u8, u16, u32, none }
 
 /// Text encodings for string members (WIRE-SPEC section 4).
-enum TextEncoding { utf8, ascii, latin1, utf16 }
+enum ScribeTextEncoding { utf8, ascii, latin1, utf16 }
 
 /// Integer encodings selectable per member (ScribeFormat).
 enum IntFormat { defaultFormat, uint24, int24, uint48, int48, varUInt32, varInt32, sevenBit }
@@ -138,7 +138,7 @@ class TypeOptions {
   final LengthPrefixName? lengthPrefix;
 
   /// Text encoding for string members; null means UTF-8.
-  final TextEncoding? textEncoding;
+  final ScribeTextEncoding? textEncoding;
 
   /// Exact byte/element count with no prefix (string/bytes/arrays at
   /// field level).

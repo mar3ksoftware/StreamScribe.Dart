@@ -1,0 +1,30 @@
+name: streamscribe_generator
+version: 3.3.1
+description: >-
+  build_runner generator for StreamScribe Dart annotated models:
+  turns @ScribeModel/@ScribeField classes into ModelDef functions and
+  typed converters (.scribe.g.dart parts) over the streamscribe
+  runtime.
+homepage: https://github.com/mar3ksoftware/StreamScribe.Dart
+repository: https://github.com/mar3ksoftware/StreamScribe.Dart
+issue_tracker: https://github.com/mar3ksoftware/StreamScribe.Dart/issues
+license: GPL-3.0-only
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  analyzer: ">=8.1.1 <9.0.0"
+  build: ">=3.0.2 <4.0.0"
+  source_gen: ^4.2.0
+  streamscribe: ^3.3.1
+
+dev_dependencies:
+  build_runner: ">=2.4.0 <3.0.0"
+  test: ^1.24.0
+
+# Local monorepo development: resolve the in-repo runtime package.
+# (Stripped by `dart pub publish`.)
+dependency_overrides:
+  streamscribe:
+    path: ../

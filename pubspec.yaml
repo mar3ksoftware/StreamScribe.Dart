@@ -1,5 +1,5 @@
 name: streamscribe
-version: 3.3.0
+version: 3.3.1
 description: >-
   Dart port of StreamScribe: schema-driven binary serialization,
   byte-compatible with the .NET implementation (docs/WIRE-SPEC.md).
